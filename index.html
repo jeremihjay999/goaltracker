@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>GoalFlow — Finance & Projects Tracker</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --card: #1c1f26;
+    --card-elev: #22262f;
+    --input: #272b35;
+    --border: #2e3340;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --subtle: #64748b;
+    --accent: #b6ddff;
+    --accent-hover: #98cfff;
+    --accent-text: #0f172a;
+    --accent-soft: rgba(182, 221, 255, 0.14);
+    --success: #6ee7b7;
+    --success-soft: rgba(110, 231, 183, 0.14);
+    --warn: #fcd34d;
+    --warn-soft: rgba(252, 211, 77, 0.14);
+    --danger: #fca5a5;
+    --danger-soft: rgba(252, 165, 165, 0.14);
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 10px;
+    --font: system-ui, -apple-system, 'Segoe UI', Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  button, input, select, textarea { font-family: inherit; font-size: 14px; color: var(--text); }
+  button { cursor: pointer; background: none; border: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+  a { color: var(--accent); }
+
+  .app { max-width: 600px; margin: 0 auto; padding: 14px 14px 20px; }
+
+  /* Header */
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: var(--accent-soft); border: 1px solid rgba(182, 221, 255, 0.35);
+    display: grid; place-items: center; color: var(--accent);
+  }
+  .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .date-pill {
+    font-size: 12px; color: var(--muted); background: var(--card);
+    border: 1px solid var(--border); padding: 6px 10px; border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Main card container matching screenshot */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .divider { height: 1px; background: var(--border); margin: 14px -16px; }
+
+  /* Hero summary */
+  .hero-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .hero-label { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+  .hero-pct { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--text); }
+  .hero-right { text-align: right; }
+  .hero-milestone { font-size: 17px; font-weight: 700; color: var(--text); }
+
+  /* Compact 4-KPI strip */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+  }
+  @media (min-width: 460px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+  .kpi {
+    background: var(--input); border: 1px solid transparent; border-radius: var(--radius-sm);
+    padding: 9px 10px; text-align: left; transition: border-color 0.15s;
+  }
+  .kpi:hover, .kpi:active { border-color: var(--border); }
+  .kpi-lbl { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .kpi-val { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-val.in { color: var(--success); }
+  .kpi-val.alloc { color: var(--accent); }
+  .kpi-val.used { color: var(--warn); }
+  .kpi-val.avail { color: var(--text); }
+  .kpi-val.neg { color: var(--danger); }
+
+  /* Alert banner */
+  .alert-banner {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--warn-soft); border: 1px solid rgba(252, 211, 77, 0.35);
+    border-radius: var(--radius-md); padding: 11px 12px; margin-bottom: 12px;
+    font-size: 12.5px; line-height: 1.4; color: #fef3c7;
+  }
+  .alert-banner.overdue { background: var(--danger-soft); border-color: rgba(252, 165, 165, 0.4); color: #fee2e2; }
+  .alert-banner svg { flex-shrink: 0; margin-top: 1px; }
+
+  /* Sub-tabs */
+  .subtabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 5px; border-radius: var(--radius-md); margin-bottom: 12px;
+  }
+  .subtab {
+    min-height: 38px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    color: var(--muted); transition: all 0.15s; white-space: nowrap;
+  }
+  .subtab.active { background: var(--accent); color: var(--accent-text); }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 480px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.span-2 { grid-column: 1 / -1; }
+  .field label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .input, .select, .textarea {
+    width: 100%; min-height: 44px; background: var(--input);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 0 12px; color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  .textarea { min-height: 76px; padding: 10px 12px; resize: vertical; }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+  .select {
+    appearance: none; -webkit-appearance: none; padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+
+  /* Stepper matching screenshot */
+  .stepper {
+    display: flex; align-items: center; background: var(--input);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); min-height: 44px; padding: 0 4px;
+  }
+  .stepper-btn {
+    width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center;
+    color: var(--muted); font-size: 20px; font-weight: 500; flex-shrink: 0;
+  }
+  .stepper-btn:active { background: var(--border); color: var(--text); }
+  .stepper input {
+    flex: 1; min-width: 0; border: none; background: transparent; text-align: right;
+    font-weight: 600; font-size: 14.5px; outline: none; padding: 0 6px;
+  }
+
+  .inline-action { display: flex; gap: 8px; align-items: center; }
+  .inline-action .input { flex: 1; min-width: 0; }
+
+  .btn {
+    min-height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 700; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.08s, background 0.15s; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: var(--accent-text); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost { background: var(--input); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(252,165,165,0.3); }
+  .btn-sm { min-height: 36px; padding: 0 12px; font-size: 12.5px; }
+  .btn-block { width: 100%; }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 42px; padding: 6px 0;
+  }
+  .toggle-info { font-size: 13.5px; }
+  .toggle-sub { font-size: 11.5px; color: var(--muted); }
+  .switch {
+    position: relative; width: 46px; height: 26px; background: var(--input);
+    border: 1px solid var(--border); border-radius: 999px; flex-shrink: 0; transition: background 0.2s;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+    border-radius: 50%; background: var(--muted); transition: transform 0.2s, background 0.2s;
+  }
+  .switch.on { background: var(--accent); border-color: var(--accent); }
+  .switch.on::after { transform: translateX(20px); background: var(--accent-text); }
+
+  /* Filter row */
+  .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Goal rows matching screenshot */
+  .goal-item { padding: 14px 0; border-top: 1px solid var(--border); }
+  .goal-item:first-child { border-top: none; padding-top: 4px; }
+  .goal-item:last-child { padding-bottom: 2px; }
+  .goal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .goal-title-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
+  .goal-title { font-size: 15px; font-weight: 700; color: var(--text); text-align: left; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(182, 221, 255, 0.25);
+    white-space: nowrap;
+  }
+  .badge.due { background: var(--input); color: var(--muted); border-color: var(--border); }
+  .badge.soon { background: var(--warn-soft); color: var(--warn); border-color: rgba(252,211,77,0.3); }
+  .badge.overdue { background: var(--danger-soft); color: var(--danger); border-color: rgba(252,165,165,0.35); }
+  .badge.done { background: var(--success-soft); color: var(--success); border-color: rgba(110,231,183,0.3); }
+  .goal-nums { text-align: right; white-space: nowrap; flex-shrink: 0; }
+  .goal-amt { font-size: 12.5px; color: var(--muted); margin-right: 6px; }
+  .goal-pct { font-size: 13.5px; font-weight: 700; color: var(--text); }
+
+  .goal-bottom { display: flex; align-items: center; gap: 10px; }
+  .progress-track {
+    flex: 1; height: 8px; background: #2b303c; border-radius: 999px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--accent); border-radius: 999px;
+    transition: width 0.28s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-fill.done { background: var(--success); }
+
+  .circle-btn {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    background: var(--input); border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--text); font-size: 17px; font-weight: 600;
+  }
+  .circle-btn:active { background: var(--border); transform: scale(0.94); }
+  .icon-del {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; color: var(--muted);
+  }
+  .icon-del:hover, .icon-del:active { color: var(--danger); background: var(--danger-soft); }
+
+  /* Transaction lists */
+  .list-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 0; border-top: 1px solid var(--border);
+  }
+  .list-row:first-child { border-top: none; }
+  .list-main { min-width: 0; flex: 1; }
+  .list-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .list-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tx-amt { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .tx-amt.in { color: var(--success); }
+  .tx-amt.used { color: var(--warn); }
+  .tx-amt.alloc { color: var(--accent); }
+
+  /* Allocation row */
+  .alloc-row { padding: 12px 0; border-top: 1px solid var(--border); }
+  .alloc-row:first-child { border-top: none; }
+  .alloc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .alloc-controls { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .alloc-controls .input { min-height: 38px; flex: 1; min-width: 0; }
+
+  /* Projects */
+  .pill-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .pill-filter {
+    min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill-filter.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+  .project-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 15px; margin-bottom: 12px;
+  }
+  .project-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; width: 100%; text-align: left; }
+  .project-title { font-size: 15.5px; font-weight: 700; margin-bottom: 4px; }
+  .project-desc { font-size: 12.5px; color: var(--muted); }
+  .project-meta { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .todo-list { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .todo-item {
+    display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0;
+  }
+  .check-btn {
+    width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
+    border: 1.5px solid var(--subtle); background: var(--input);
+    display: grid; place-items: center; color: var(--accent-text); transition: all 0.15s;
+  }
+  .check-btn.checked { background: var(--accent); border-color: var(--accent); }
+  .todo-text { flex: 1; font-size: 13.8px; line-height: 1.35; cursor: pointer; text-align: left; }
+  .todo-text.checked { color: var(--subtle); text-decoration: line-through; }
+  .add-task-row { display: flex; gap: 8px; margin-top: 10px; }
+  .add-task-row .input { min-height: 38px; flex: 1; }
+  .proj-actions { display: flex; gap: 6px; margin-top: 10px; justify-content: flex-end; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13.5px; }
+
+  /* Section title */
+  .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .sec-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .sec-sub { font-size: 12px; color: var(--muted); }
+
+  /* Step selector chips */
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip {
+    min-height: 34px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--input); border: 1px solid var(--border); color: var(--muted);
+  }
+  .chip.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(182,221,255,0.45); }
+
+  /* Bottom navigation bar */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: rgba(24, 27, 33, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    display: flex; justify-content: center;
+  }
+  .bottom-nav-inner { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; max-width: 600px; }
+  .nav-btn {
+    min-height: 48px; border-radius: 12px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; color: var(--muted);
+    font-size: 11.5px; font-weight: 600; transition: all 0.15s;
+  }
+  .nav-btn.active { color: var(--accent); background: var(--accent-soft); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.65);
+    display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  @media (min-width: 520px) { .modal-backdrop { align-items: center; } }
+  .modal {
+    width: 100%; max-width: 480px; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 18px; max-height: 88vh; overflow-y: auto;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-title { font-size: 16px; font-weight: 700; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%); z-index: 90;
+    background: #2b303c; color: var(--text); border: 1px solid var(--border);
+    border-radius: 999px; padding: 9px 14px; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    max-width: calc(100% - 28px); white-space: nowrap;
+  }
+  .toast-undo { color: var(--accent); font-weight: 700; }
+
+  .hidden { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <span class="brand-name">GoalFlow</span>
+    </div>
+    <span class="date-pill" id="live-date">--</span>
+  </header>
+
+  <main id="view-container"></main>
+</div>
+
+<nav class="bottom-nav" aria-label="Main navigation">
+  <div class="bottom-nav-inner">
+    <button class="nav-btn active" data-tab="finance" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+      <span>Finance</span>
+    </button>
+    <button class="nav-btn" data-tab="projects" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="m14 17 2 2 4-4"/></svg>
+      <span>Projects</span>
+    </button>
+    <button class="nav-btn" data-tab="data" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      <span>Data</span>
+    </button>
+  </div>
+</nav>
+
+<div id="modal-root" class="hidden"></div>
+<div id="toast-root" class="hidden"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'goalflow_state_v1';
+  const CATEGORIES = ['Rent', 'Bills', 'Savings', 'Emergency', 'Other'];
+  const STEP_OPTIONS = [500, 1000, 2500, 5000];
+
+  const todayISO = (offsetDays = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  const nowLocalInput = () => {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const uid = () => 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+
+  function createSeedState() {
+    return {
+      version: 1,
+      settings: {
+        currency: 'KES',
+        compactNumbers: true,
+        haptics: true,
+        notifications: false,
+        quickStep: 1000
+      },
+      goals: [
+        { id: 'g_rent', title: 'Monthly rent', category: 'Rent', target: 15000, saved: 12000, unit: 'KES', dueDate: todayISO(4), recurring: true },
+        { id: 'g_bills', title: 'Power, water & internet', category: 'Bills', target: 4500, saved: 4500, unit: 'KES', dueDate: todayISO(9), recurring: true },
+        { id: 'g_emerg', title: 'Emergency savings fund', category: 'Emergency', target: 250000, saved: 185000, unit: 'KES', dueDate: '', recurring: false },
+        { id: 'g_phone', title: 'Laptop upgrade buffer', category: 'Savings', target: 40000, saved: 18000, unit: 'KES', dueDate: todayISO(45), recurring: false }
+      ],
+      moneyIn: [
+        { id: 'in_1', amount: 35000, source: 'Monthly income', date: nowLocalInput() },
+        { id: 'in_2', amount: 12000, source: 'Side project payment', date: todayISO(-3) + 'T14:20' }
+      ],
+      used: [
+        { id: 'u_1', amount: 2500, label: 'KPLC electricity token', goalId: 'g_bills', deductGoal: false, date: todayISO(-2) + 'T09:15' },
+        { id: 'u_2', amount: 1800, label: 'Groceries & household', goalId: '', deductGoal: false, date: todayISO(-1) + 'T18:40' }
+      ],
+      allocations: [
+        { id: 'a_1', goalId: 'g_rent', amount: 12000, date: todayISO(-2) + 'T10:00' },
+        { id: 'a_2', goalId: 'g_bills', amount: 4500, date: todayISO(-2) + 'T10:05' }
+      ],
+      projects: [
+        {
+          id: 'p_1', name: 'Monthly Budget Automation', tag: 'Personal', status: 'Active', dueDate: todayISO(10), expanded: true,
+          tasks: [
+            { id: 't_1', text: 'List all fixed rent & utility bills', done: true },
+            { id: 't_2', text: 'Set target amounts for each goal', done: true },
+            { id: 't_3', text: 'Allocate next M-Pesa deposit', done: false },
+            { id: 't_4', text: 'Review end-of-month surplus', done: false }
+          ]
+        },
+        {
+          id: 'p_2', name: 'Client Web App Refresh', tag: 'Work', status: 'Active', dueDate: todayISO(21), expanded: false,
+          tasks: [
+            { id: 't_5', text: 'Polish mobile navigation spacing', done: true },
+            { id: 't_6', text: 'Test offline JSON export/import', done: false },
+            { id: 't_7', text: 'Share final demo link', done: false }
+          ]
+        }
+      ]
+    };
+  }
+
+  let hadLocalData = false;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) { hadLocalData = false; return createSeedState(); }
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.goals)) {
+        hadLocalData = false;
+        return createSeedState();
+      }
+      hadLocalData = true;
+      return {
+        ...createSeedState(),
+        ...parsed,
+        settings: { ...createSeedState().settings, ...(parsed.settings || {}) }
+      };
+    } catch {
+      hadLocalData = false;
+      return createSeedState();
+    }
+  }
+
+  let state = loadState();
+  let ui = {
+    tab: 'finance',
+    subtab: 'goals',
+    goalCatFilter: 'All',
+    goalStatusFilter: 'All',
+    projectFilter: 'All',
+    draftGoalTarget: 5000,
+    draftGoalUnit: 'KES',
+    draftGoalRecurring: true,
+    toastTimer: null,
+    undoFn: null
+  };
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch { /* storage blocked or full */ }
+  }
+
+  function haptic(ms = 14) {
+    if (!state.settings.haptics) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    } catch { /* ignore */ }
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtMoney(n, forceExact = false) {
+    const num = Number(n) || 0;
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    if (!forceExact && state.settings.compactNumbers && abs >= 1000) {
+      if (abs >= 1000000) return `${sign}${(abs / 1000000).toFixed(abs % 1000000 === 0 ? 0 : 1)}M`;
+      const k = abs / 1000;
+      return `${sign}${k >= 100 ? Math.round(k) : (Number.isInteger(k) ? k : k.toFixed(1))}k`;
+    }
+    return `${sign}${Math.round(abs).toLocaleString('en-KE')}`;
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return new Intl.DateTimeFormat('en-KE', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      }).format(d);
+    } catch {
+      return iso;
+    }
+  }
+
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    if (!y || !m || !d) return null;
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const target = new Date(y, m - 1, d);
+    return Math.round((target - startToday) / 86400000);
+  }
+
+  function dueInfo(goal) {
+    if (!goal.dueDate) return null;
+    const pct = goal.target > 0 ? (goal.saved / goal.target) * 100 : 0;
+    if (pct >= 100) return { label: 'Funded', cls: 'done', urgent: false, overdue: false };
+    const diff = daysUntil(goal.dueDate);
+    if (diff === null) return null;
+    if (diff < 0) return { label: `Overdue ${Math.abs(diff)}d`, cls: 'overdue', urgent: true, overdue: true };
+    if (diff === 0) return { label: 'Due today', cls: 'overdue', urgent: true, overdue: false };
+    if (diff <= 5) return { label: `Due in ${diff}d`, cls: 'soon', urgent: true, overdue: false };
+    return { label: `Due ${goal.dueDate.slice(5)}`, cls: 'due', urgent: false, overdue: false };
+  }
+
+  function calcTotals() {
+    const moneyIn = state.moneyIn.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const allocated = state.allocations.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const usedTotal = state.used.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const unlinkedUsed = state.used.reduce((s, x) => s + (x.goalId && x.deductGoal ? 0 : (Number(x.amount) || 0)), 0);
+    const available = moneyIn - allocated - unlinkedUsed;
+
+    const goalCount = state.goals.length;
+    const reached = state.goals.filter(g => g.target > 0 && g.saved >= g.target).length;
+    const avgPct = goalCount === 0
+      ? 0
+      : state.goals.reduce((s, g) => s + Math.min(100, g.target > 0 ? (g.saved / g.target) * 100 : 0), 0) / goalCount;
+
+    return { moneyIn, allocated, usedTotal, available, goalCount, reached, avgPct };
+  }
+
+  function showToast(msg, undoFn = null) {
+    clearTimeout(ui.toastTimer);
+    ui.undoFn = undoFn;
+    const root = document.getElementById('toast-root');
+    root.className = 'toast';
+    root.innerHTML = `<span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toast-undo-btn">Undo</button>` : ''}`;
+    if (undoFn) {
+      const btn = document.getElementById('toast-undo-btn');
+      if (btn) btn.addEventListener('click', () => {
+        if (ui.undoFn) ui.undoFn();
+        ui.undoFn = null;
+        root.className = 'hidden';
+      });
+    }
+    ui.toastTimer = setTimeout(() => { root.className = 'hidden'; ui.undoFn = null; }, 4200);
+  }
+
+  function closeModal() {
+    const root = document.getElementById('modal-root');
+    root.className = 'hidden';
+    root.innerHTML = '';
+  }
+
+  function openModal(title, bodyHtml, onMount) {
+    const root = document.getElementById('modal-root');
+    root.className = 'modal-backdrop';
+    root.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+        <div class="modal-head">
+          <div class="modal-title">${esc(title)}</div>
+          <button type="button" class="icon-del" id="modal-close-btn" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        ${bodyHtml}
+      </div>
+    `;
+    root.onclick = e => { if (e.target === root) closeModal(); };
+    document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+    if (onMount) onMount(root);
+  }
+
+  function confirmAction(title, message, confirmLabel, onConfirm) {
+    openModal(title, `
+      <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.5;">${esc(message)}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="cf-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="cf-ok">${esc(confirmLabel)}</button>
+      </div>
+    `, () => {
+      document.getElementById('cf-cancel').addEventListener('click', closeModal);
+      document.getElementById('cf-ok').addEventListener('click', () => { closeModal(); onConfirm(); });
+    });
+  }
+
+  function updateClock() {
+    const el = document.getElementById('live-date');
+    if (!el) return;
+    try {
+      el.textContent = new Intl.DateTimeFormat('en-KE', {
+        weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      }).format(new Date());
+    } catch {
+      el.textContent = new Date().toLocaleDateString();
+    }
+  }
+
+  function maybeNotifyDueGoals() {
+    if (!state.settings.notifications) return;
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const urgent = state.goals.filter(g => {
+        const d = dueInfo(g);
+        return d && d.urgent;
+      });
+      if (urgent.length > 0 && !sessionStorage.getItem('gf_notified')) {
+        new Notification('GoalFlow Reminder', {
+          body: `${urgent.length} goal${urgent.length > 1 ? 's' : ''} due soon: ${urgent.map(g => g.title).slice(0, 2).join(', ')}`
+        });
+        sessionStorage.setItem('gf_notified', '1');
+      }
+    } catch { /* ignore */ }
+  }
+
+  /* ===================== RENDERERS ===================== */
+
+  function render() {
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === ui.tab);
+    });
+    const container = document.getElementById('view-container');
+    if (ui.tab === 'finance') container.innerHTML = renderFinance();
+    else if (ui.tab === 'projects') container.innerHTML = renderProjects();
+    else container.innerHTML = renderData();
+
+    bindEvents();
+  }
+
+  function renderFinance() {
+    const t = calcTotals();
+    const cur = esc(state.settings.currency);
+    const urgentGoals = state.goals.map(g => ({ g, d: dueInfo(g) })).filter(x => x.d && x.d.urgent);
+    const hasOverdue = urgentGoals.some(x => x.d.overdue);
+
+    const alertHtml = urgentGoals.length ? `
+      <div class="alert-banner ${hasOverdue ? 'overdue' : ''}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        <div><strong>${urgentGoals.length} upcoming reminder${urgentGoals.length > 1 ? 's' : ''}:</strong>
+        ${urgentGoals.map(x => `${esc(x.g.title)} (${esc(x.d.label)})`).join(' · ')}</div>
+      </div>
+    ` : '';
+
+    let subHtml = '';
+    if (ui.subtab === 'goals') subHtml = renderGoalsTab();
+    else if (ui.subtab === 'in') subHtml = renderMoneyInTab();
+    else if (ui.subtab === 'used') subHtml = renderUsedTab();
+    else subHtml = renderAllocateTab(t);
+
+    return `
+      ${alertHtml}
+      <section class="card">
+        <div class="hero-row">
+          <div>
+            <div class="hero-label">Overall goal completion</div>
+            <div class="hero-pct">${t.avgPct.toFixed(1)}%</div>
+          </div>
+          <div class="hero-right">
+            <div class="hero-label">Milestones reached</div>
+            <div class="hero-milestone">${t.reached} / ${t.goalCount}</div>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <button type="button" class="kpi" data-action="toggle-compact" title="Tap to toggle compact vs exact numbers">
+            <div class="kpi-lbl">Money In</div>
+            <div class="kpi-val in">${fmtMoney(t.moneyIn)} ${cur}</div>
+          </button>
+          <button type="button" class="kpi" data-action="toggle-compact" title="Tap to toggle compact vs exact numbers">
+            <div class="kpi-lbl">Allocated</div>
+            <div class="kpi-val alloc">${fmtMoney(t.allocated)} ${cur}</div>
+          </button>
+          <button type="button" class="kpi" data-action="toggle-compact" title="Tap to toggle compact vs exact numbers">
+            <div class="kpi-lbl">Used</div>
+            <div class="kpi-val used">${fmtMoney(t.usedTotal)} ${cur}</div>
+          </button>
+          <button type="button" class="kpi" data-action="toggle-compact" title="Tap to toggle compact vs exact numbers">
+            <div class="kpi-lbl">Unallocated</div>
+            <div class="kpi-val ${t.available < 0 ? 'neg' : 'avail'}">${fmtMoney(t.available)} ${cur}</div>
+          </button>
+        </div>
+      </section>
+
+      <div class="subtabs" role="tablist">
+        <button type="button" class="subtab ${ui.subtab === 'goals' ? 'active' : ''}" data-subtab="goals">Goals</button>
+        <button type="button" class="subtab ${ui.subtab === 'in' ? 'active' : ''}" data-subtab="in">Money In</button>
+        <button type="button" class="subtab ${ui.subtab === 'used' ? 'active' : ''}" data-subtab="used">Used</button>
+        <button type="button" class="subtab ${ui.subtab === 'allocate' ? 'active' : ''}" data-subtab="allocate">Allocate</button>
+      </div>
+
+      ${subHtml}
+    `;
+  }
+
+  function renderGoalsTab() {
+    const filtered = state.goals.filter(g => {
+      if (ui.goalCatFilter !== 'All' && g.category !== ui.goalCatFilter) return false;
+      const done = g.target > 0 && g.saved >= g.target;
+      const d = dueInfo(g);
+      if (ui.goalStatusFilter === 'Active' && done) return false;
+      if (ui.goalStatusFilter === 'Completed' && !done) return false;
+      if (ui.goalStatusFilter === 'Overdue' && !(d && d.overdue)) return false;
+      return true;
+    });
+
+    const catOptions = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+    const filterCatOpts = ['All', ...CATEGORIES].map(c => `<option value="${c}" ${ui.goalCatFilter === c ? 'selected' : ''}>${c}</option>`).join('');
+    const filterStatusOpts = ['All', 'Active', 'Completed', 'Overdue'].map(s => `<option value="${s}" ${ui.goalStatusFilter === s ? 'selected' : ''}>${s}</option>`).join('');
+
+    const listHtml = filtered.length ? filtered.map(g => {
+      const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+      const d = dueInfo(g);
+      return `
+        <div class="goal-item">
+          <div class="goal-top">
+            <div class="goal-title-wrap">
+              <button type="button" class="goal-title" data-action="edit-goal" data-id="${g.id}">${esc(g.title)}</button>
+              <span class="badge">${esc(g.category)}</span>
+              ${d ? `<span class="badge ${d.cls}">${esc(d.label)}</span>` : ''}
+            </div>
+            <div class="goal-nums">
+              <span class="goal-amt">${fmtMoney(g.saved)} / ${fmtMoney(g.target)} ${esc(g.unit || state.settings.currency)}</span>
+              <span class="goal-pct">${pct}%</span>
+            </div>
+          </div>
+          <div class="goal-bottom">
+            <div class="progress-track">
+              <div class="progress-fill ${pct >= 100 ? 'done' : ''}" style="width:${pct}%"></div>
+            </div>
+            <button type="button" class="circle-btn" data-action="step-goal" data-id="${g.id}" data-dir="-1" aria-label="Subtract ${state.settings.quickStep}">&minus;</button>
+            <button type="button" class="circle-btn" data-action="step-goal" data-id="${g.id}" data-dir="1" aria-label="Add ${state.settings.quickStep}">+</button>
+            <button type="button" class="icon-del" data-action="del-goal" data-id="${g.id}" aria-label="Delete goal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('') : `<div class="empty">No goals match these filters yet.</div>`;
+
+    return `
+      <section class="card">
+        <form id="add-goal-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="g-title">Goal title</label>
+              <input class="input" id="g-title" placeholder="Save for rent" required>
+            </div>
+            <div class="field">
+              <label for="g-cat">Category</label>
+              <select class="select" id="g-cat">${catOptions}</select>
+            </div>
+            <div class="field">
+              <label for="g-target">Target milestone</label>
+              <div class="stepper">
+                <button type="button" class="stepper-btn" data-action="draft-target-step" data-dir="-1" aria-label="Decrease target">&minus;</button>
+                <input id="g-target" type="number" inputmode="decimal" min="1" step="any" value="${ui.draftGoalTarget}" required>
+                <button type="button" class="stepper-btn" data-action="draft-target-step" data-dir="1" aria-label="Increase target">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="g-unit">Unit label</label>
+              <div class="inline-action">
+                <input class="input" id="g-unit" value="${esc(ui.draftGoalUnit)}" placeholder="KES">
+                <button type="submit" class="btn btn-primary">Add goal</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="g-due">Due date (optional)</label>
+              <input class="input" id="g-due" type="date">
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <div class="toggle-row" style="padding:0;min-height:44px;">
+                <span class="toggle-info">Monthly recurring</span>
+                <button type="button" class="switch ${ui.draftGoalRecurring ? 'on' : ''}" id="g-rec-switch" aria-pressed="${ui.draftGoalRecurring}"></button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="divider"></div>
+
+        <div class="filter-row">
+          <div class="field">
+            <label for="f-cat">Filter category</label>
+            <select class="select" id="f-cat">${filterCatOpts}</select>
+          </div>
+          <div class="field">
+            <label for="f-status">Milestone status</label>
+            <select class="select" id="f-status">${filterStatusOpts}</select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>${listHtml}</div>
+      </section>
+    `;
+  }
+
+  function renderMoneyInTab() {
+    const items = [...state.moneyIn].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const cur = esc(state.settings.currency);
+    const total = items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+    return `
+      <section class="card">
+        <div class="sec-head">
+          <div class="sec-title">Record Money In</div>
+          <div class="sec-sub">Total: <strong style="color:var(--success)">${fmtMoney(total, true)} ${cur}</strong></div>
+        </div>
+        <form id="money-in-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="in-amt">Amount (${cur})</label>
+              <input class="input" id="in-amt" type="number" inputmode="decimal" min="1" step="any" placeholder="15000" required>
+            </div>
+            <div class="field">
+              <label for="in-src">Source / note</label>
+              <input class="input" id="in-src" placeholder="Salary, M-Pesa, Client" required>
+            </div>
+            <div class="field span-2">
+              <label for="in-date">Date &amp; time</label>
+              <div class="inline-action">
+                <input class="input" id="in-date" type="datetime-local" value="${nowLocalInput()}">
+                <button type="submit" class="btn btn-primary">Add</button>
+              </div>
+            </div>
+          </div>
+        </form>
+        <div class="divider"></div>
+        <div class="sec-head"><div class="sec-title">Income History</div><div class="sec-sub">${items.length} entries</div></div>
+        ${items.length ? items.map(x => `
+          <div class="list-row">
+            <div class="list-main">
+              <div class="list-title">${esc(x.source)}</div>
+              <div class="list-meta">${esc(fmtDateTime(x.date))}</div>
+            </div>
+            <div class="list-right">
+              <span class="tx-amt in">+${fmtMoney(x.amount, true)} ${cur}</span>
+              <button type="button" class="icon-del" data-action="del-in" data-id="${x.id}" aria-label="Delete entry">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        `).join('') : `<div class="empty">No income recorded yet.</div>`}
+      </section>
+    `;
+  }
+
+  function renderUsedTab() {
+    const items = [...state.used].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const cur = esc(state.settings.currency);
+    const total = items.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const goalOpts = `<option value="">None (general expense)</option>` +
+      state.goals.map(g => `<option value="${g.id}">${esc(g.title)} (${fmtMoney(g.saved)} saved)</option>`).join('');
+
+    return `
+      <section class="card">
+        <div class="sec-head">
+          <div class="sec-title">Record Used Amount</div>
+          <div class="sec-sub">Total: <strong style="color:var(--warn)">${fmtMoney(total, true)} ${cur}</strong></div>
+        </div>
+        <form id="used-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="u-amt">Amount (${cur})</label>
+              <input class="input" id="u-amt" type="number" inputmode="decimal" min="1" step="any" placeholder="2500" required>
+            </div>
+            <div class="field">
+              <label for="u-lbl">What was it for?</label>
+              <input class="input" id="u-lbl" placeholder="Paid rent, KPLC, Wi-Fi" required>
+            </div>
+            <div class="field">
+              <label for="u-goal">Link to goal (optional)</label>
+              <select class="select" id="u-goal">${goalOpts}</select>
+            </div>
+            <div class="field">
+              <label for="u-date">Date &amp; time</label>
+              <input class="input" id="u-date" type="datetime-local" value="${nowLocalInput()}">
+            </div>
+            <div class="field span-2">
+              <div class="inline-action" style="justify-content:space-between;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--muted);">
+                  <input type="checkbox" id="u-deduct" style="width:16px;height:16px;accent-color:var(--accent);">
+                  Deduct from linked goal's saved progress
+                </label>
+                <button type="submit" class="btn btn-primary">Record</button>
+              </div>
+            </div>
+          </div>
+        </form>
+        <div class="divider"></div>
+        <div class="sec-head"><div class="sec-title">Spending History</div><div class="sec-sub">${items.length} entries</div></div>
+        ${items.length ? items.map(x => {
+          const linked = state.goals.find(g => g.id === x.goalId);
+          return `
+            <div class="list-row">
+              <div class="list-main">
+                <div class="list-title">${esc(x.label)}</div>
+                <div class="list-meta">${esc(fmtDateTime(x.date))}${linked ? ` · ${esc(linked.title)}` : ''}</div>
+              </div>
+              <div class="list-right">
+                <span class="tx-amt used">-${fmtMoney(x.amount, true)} ${cur}</span>
+                <button type="button" class="icon-del" data-action="del-used" data-id="${x.id}" aria-label="Delete expense">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="empty">No expenses recorded yet.</div>`}
+      </section>
+    `;
+  }
+
+  function renderAllocateTab(t) {
+    const cur = esc(state.settings.currency);
+    const logs = [...state.allocations].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    return `
+      <section class="card">
+        <div class="hero-row" style="margin-bottom:4px;">
+          <div>
+            <div class="hero-label">Available to allocate</div>
+            <div class="hero-pct" style="font-size:26px;color:${t.available < 0 ? 'var(--danger)' : 'var(--accent)'};">${fmtMoney(t.available, true)} ${cur}</div>
+          </div>
+          <div class="hero-right">
+            <div class="hero-label">Allocated so far</div>
+            <div class="hero-milestone">${fmtMoney(t.allocated, true)} ${cur}</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="sec-head"><div class="sec-title">Allocate to Goals</div><div class="sec-sub">Updates goal bars live</div></div>
+        ${state.goals.length ? state.goals.map(g => {
+          const rem = Math.max(0, g.target - g.saved);
+          const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+          return `
+            <div class="alloc-row">
+              <div class="alloc-head">
+                <div><strong>${esc(g.title)}</strong> <span class="badge">${esc(g.category)}</span></div>
+                <span class="sec-sub">${pct}% · ${rem > 0 ? `${fmtMoney(rem, true)} left` : 'Funded'}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill ${pct >= 100 ? 'done' : ''}" style="width:${pct}%"></div></div>
+              <div class="alloc-controls">
+                <input class="input" id="alloc-in-${g.id}" type="number" inputmode="decimal" min="1" step="any" placeholder="Amount">
+                ${rem > 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-action="fill-alloc" data-id="${g.id}" data-rem="${rem}">Fill</button>` : ''}
+                <button type="button" class="btn btn-primary btn-sm" data-action="do-alloc" data-id="${g.id}">Allocate</button>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="empty">Add a goal first to allocate funds.</div>`}
+      </section>
+
+      <section class="card">
+        <div class="sec-head"><div class="sec-title">Allocation Log</div><div class="sec-sub">${logs.length} entries</div></div>
+        ${logs.length ? logs.map(a => {
+          const g = state.goals.find(x => x.id === a.goalId);
+          return `
+            <div class="list-row">
+              <div class="list-main">
+                <div class="list-title">${g ? esc(g.title) : 'Deleted goal'}</div>
+                <div class="list-meta">${esc(fmtDateTime(a.date))}</div>
+              </div>
+              <div class="list-right">
+                <span class="tx-amt alloc">${fmtMoney(a.amount, true)} ${cur}</span>
+                <button type="button" class="icon-del" data-action="del-alloc" data-id="${a.id}" aria-label="Undo allocation">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="empty">No allocations logged yet.</div>`}
+      </section>
+    `;
+  }
+
+  function renderProjects() {
+    const allTasks = state.projects.flatMap(p => p.tasks || []);
+    const doneTasks = allTasks.filter(t => t.done).length;
+    const pct = allTasks.length ? (doneTasks / allTasks.length) * 100 : 0;
+
+    const filtered = state.projects.filter(p => {
+      const done = p.tasks.length > 0 && p.tasks.every(t => t.done);
+      if (ui.projectFilter === 'Active' && done) return false;
+      if (ui.projectFilter === 'Completed' && !done) return false;
+      return true;
+    });
+
+    return `
+      <section class="card">
+        <div class="hero-row">
+          <div>
+            <div class="hero-label">Overall project progress</div>
+            <div class="hero-pct">${pct.toFixed(0)}%</div>
+          </div>
+          <div class="hero-right">
+            <div class="hero-label">Tasks completed</div>
+            <div class="hero-milestone">${doneTasks} / ${allTasks.length}</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <form id="add-project-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="p-name">Project name</label>
+              <input class="input" id="p-name" placeholder="Build portfolio redesign" required>
+            </div>
+            <div class="field">
+              <label for="p-tag">Tag &amp; due date</label>
+              <div class="inline-action">
+                <input class="input" id="p-tag" placeholder="Work / Personal" style="max-width:130px;">
+                <input class="input" id="p-due" type="date">
+              </div>
+            </div>
+            <div class="field span-2">
+              <button type="submit" class="btn btn-primary btn-block">Add Project</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <div class="pill-filters">
+        ${['All', 'Active', 'Completed'].map(f => `
+          <button type="button" class="pill-filter ${ui.projectFilter === f ? 'active' : ''}" data-pfilter="${f}">${f}</button>
+        `).join('')}
+      </div>
+
+      ${filtered.length ? filtered.map(p => {
+        const total = p.tasks.length;
+        const done = p.tasks.filter(t => t.done).length;
+        const pPct = total ? Math.round((done / total) * 100) : 0;
+        const dLabel = p.dueDate ? `Due ${p.dueDate.slice(5)}` : '';
+        return `
+          <article class="project-card">
+            <button type="button" class="project-head" data-action="toggle-proj" data-id="${p.id}">
+              <div style="min-width:0;flex:1;">
+                <div class="project-title">${esc(p.name)}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  ${p.tag ? `<span class="badge">${esc(p.tag)}</span>` : ''}
+                  ${dLabel ? `<span class="badge due">${esc(dLabel)}</span>` : ''}
+                  <span class="badge ${pPct === 100 && total > 0 ? 'done' : 'due'}">${done} / ${total} done</span>
+                </div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                <div style="font-size:15px;font-weight:700;">${pPct}%</div>
+                <div style="font-size:11px;color:var(--muted);">${p.expanded ? 'Hide ▲' : 'Tasks ▼'}</div>
+              </div>
+            </button>
+            <div class="project-meta">
+              <div class="progress-track"><div class="progress-fill ${pPct === 100 && total > 0 ? 'done' : ''}" style="width:${pPct}%"></div></div>
+            </div>
+            ${p.expanded ? `
+              <div class="todo-list">
+                ${p.tasks.map(t => `
+                  <div class="todo-item">
+                    <button type="button" class="check-btn ${t.done ? 'checked' : ''}" data-action="toggle-task" data-pid="${p.id}" data-tid="${t.id}" aria-label="Toggle task">
+                      ${t.done ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-9"/></svg>` : ''}
+                    </button>
+                    <button type="button" class="todo-text ${t.done ? 'checked' : ''}" data-action="toggle-task" data-pid="${p.id}" data-tid="${t.id}">${esc(t.text)}</button>
+                    <button type="button" class="icon-del" data-action="del-task" data-pid="${p.id}" data-tid="${t.id}" aria-label="Delete task">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+                `).join('')}
+                ${total === 0 ? `<div class="sec-sub" style="padding:6px 0;">No tasks yet—add your first one below.</div>` : ''}
+                <form class="add-task-row" data-pid="${p.id}">
+                  <input class="input" placeholder="Add to-do item..." required>
+                  <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                </form>
+                <div class="proj-actions">
+                  <button type="button" class="btn btn-danger btn-sm" data-action="del-proj" data-id="${p.id}">Delete project</button>
+                </div>
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('') : `<div class="card"><div class="empty">No projects in this view.</div></div>`}
+    `;
+  }
+
+  function renderData() {
+    const notifSupported = typeof window !== 'undefined' && 'Notification' in window;
+    const notifPerm = notifSupported ? Notification.permission : 'unsupported';
+
+    return `
+      <section class="card">
+        <div class="sec-head"><div class="sec-title">Preferences &amp; Mobile APIs</div></div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Quick + / &minus; step amount (${esc(state.settings.currency)})</label>
+          <div class="chip-row">
+            ${STEP_OPTIONS.map(s => `<button type="button" class="chip ${state.settings.quickStep === s ? 'active' : ''}" data-action="set-step" data-val="${s}">${s.toLocaleString()}</button>`).join('')}
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info">Compact numbers (e.g., 185k)</div>
+            <div class="toggle-sub">Also toggle by tapping any KPI card</div>
+          </div>
+          <button type="button" class="switch ${state.settings.compactNumbers ? 'on' : ''}" data-action="toggle-setting" data-key="compactNumbers"></button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info">Haptic vibration feedback</div>
+            <div class="toggle-sub">Uses mobile navigator.vibrate() on taps</div>
+          </div>
+          <button type="button" class="switch ${state.settings.haptics ? 'on' : ''}" data-action="toggle-setting" data-key="haptics"></button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info">Due-date reminders</div>
+            <div class="toggle-sub">${notifSupported ? `Status: ${notifPerm}` : 'In-app banners active (browser notifications unavailable)'}</div>
+          </div>
+          <button type="button" class="switch ${state.settings.notifications ? 'on' : ''}" data-action="toggle-notif"></button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="sec-head"><div class="sec-title">Monthly Cycle</div></div>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.45;">
+          Reset progress to 0 on all recurring monthly goals (like Rent &amp; Bills) and advance their due dates by 1 month. Non-recurring savings goals stay untouched.
+        </p>
+        <button type="button" class="btn btn-ghost btn-block" data-action="new-month">Start New Month Cycle</button>
+      </section>
+
+      <section class="card">
+        <div class="sec-head"><div class="sec-title">Local JSON Backup &amp; Restore</div></div>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.45;">
+          Everything is stored locally on your device in JSON via <code>localStorage</code>. No servers or external databases.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <button type="button" class="btn btn-primary" data-action="export-json">Export JSON</button>
+          <button type="button" class="btn btn-ghost" data-action="share-json">Share / Copy</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-ghost" data-action="import-json-btn">Import JSON</button>
+          <button type="button" class="btn btn-danger" data-action="reset-all">Reset Data</button>
+        </div>
+        <input type="file" id="json-file-input" accept="application/json,.json" class="hidden">
+      </section>
+    `;
+  }
+
+  /* ===================== EVENTS ===================== */
+
+  function bindEvents() {
+    // Subtabs
+    document.querySelectorAll('[data-subtab]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.subtab = btn.dataset.subtab; render(); });
+    });
+
+    // Project filters
+    document.querySelectorAll('[data-pfilter]').forEach(btn => {
+      btn.addEventListener('click', () => { ui.projectFilter = btn.dataset.pfilter; render(); });
+    });
+
+    // Goal filters
+    const fCat = document.getElementById('f-cat');
+    if (fCat) fCat.addEventListener('change', e => { ui.goalCatFilter = e.target.value; render(); });
+    const fStatus = document.getElementById('f-status');
+    if (fStatus) fStatus.addEventListener('change', e => { ui.goalStatusFilter = e.target.value; render(); });
+
+    // Recurring switch in add goal form
+    const recSwitch = document.getElementById('g-rec-switch');
+    if (recSwitch) recSwitch.addEventListener('click', () => {
+      ui.draftGoalRecurring = !ui.draftGoalRecurring;
+      recSwitch.classList.toggle('on', ui.draftGoalRecurring);
+      recSwitch.setAttribute('aria-pressed', String(ui.draftGoalRecurring));
+    });
+
+    // Add goal form
+    const addGoalForm = document.getElementById('add-goal-form');
+    if (addGoalForm) addGoalForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('g-title').value.trim();
+      const category = document.getElementById('g-cat').value;
+      const target = Math.max(1, Number(document.getElementById('g-target').value) || 0);
+      const unit = document.getElementById('g-unit').value.trim() || state.settings.currency;
+      const dueDate = document.getElementById('g-due').value;
+      if (!title || target <= 0) return;
+      state.goals.unshift({ id: uid(), title, category, target, saved: 0, unit, dueDate, recurring: ui.draftGoalRecurring });
+      saveState(); haptic(18); showToast(`Added "${title}"`); render();
+    });
+
+    // Money In form
+    const inForm = document.getElementById('money-in-form');
+    if (inForm) inForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const amount = Number(document.getElementById('in-amt').value) || 0;
+      const source = document.getElementById('in-src').value.trim();
+      const date = document.getElementById('in-date').value || nowLocalInput();
+      if (amount <= 0 || !source) return;
+      state.moneyIn.unshift({ id: uid(), amount, source, date });
+      saveState(); haptic(18); showToast(`Added ${fmtMoney(amount, true)} ${state.settings.currency}`); render();
+    });
+
+    // Used form
+    const usedForm = document.getElementById('used-form');
+    if (usedForm) usedForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const amount = Number(document.getElementById('u-amt').value) || 0;
+      const label = document.getElementById('u-lbl').value.trim();
+      const goalId = document.getElementById('u-goal').value;
+      const date = document.getElementById('u-date').value || nowLocalInput();
+      const deductGoal = !!document.getElementById('u-deduct').checked && !!goalId;
+      if (amount <= 0 || !label) return;
+      state.used.unshift({ id: uid(), amount, label, goalId, deductGoal, date });
+      if (deductGoal) {
+        const g = state.goals.find(x => x.id === goalId);
+        if (g) g.saved = Math.max(0, g.saved - amount);
+      }
+      saveState(); haptic(18); showToast(`Recorded expense`); render();
+    });
+
+    // Add project form
+    const projForm = document.getElementById('add-project-form');
+    if (projForm) projForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('p-name').value.trim();
+      const tag = document.getElementById('p-tag').value.trim();
+      const dueDate = document.getElementById('p-due').value;
+      if (!name) return;
+      state.projects.unshift({ id: uid(), name, tag, status: 'Active', dueDate, expanded: true, tasks: [] });
+      saveState(); haptic(18); showToast(`Project created`); render();
+    });
+
+    // Add task inline forms
+    document.querySelectorAll('.add-task-row').forEach(form => {
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const pid = form.dataset.pid;
+        const input = form.querySelector('input');
+        const text = input.value.trim();
+        if (!text) return;
+        const p = state.projects.find(x => x.id === pid);
+        if (p) { p.tasks.push({ id: uid(), text, done: false }); saveState(); haptic(12); render(); }
+      });
+    });
+
+    // JSON file input
+    const fileInput = document.getElementById('json-file-input');
+    if (fileInput) fileInput.addEventListener('change', handleImportFile);
+
+    // Delegated data-action clicks
+    document.querySelectorAll('[data-action]').forEach(el => {
+      el.addEventListener('click', handleAction);
+    });
+  }
+
+  function handleAction(e) {
+    const el = e.currentTarget;
+    const act = el.dataset.action;
+
+    if (act === 'toggle-compact') {
+      state.settings.compactNumbers = !state.settings.compactNumbers;
+      saveState(); haptic(10); render();
+    } else if (act === 'draft-target-step') {
+      const dir = Number(el.dataset.dir);
+      const inp = document.getElementById('g-target');
+      const cur = Number(inp.value) || 0;
+      const next = Math.max(500, cur + dir * state.settings.quickStep);
+      inp.value = next; ui.draftGoalTarget = next; haptic(10);
+    } else if (act === 'step-goal') {
+      const g = state.goals.find(x => x.id === el.dataset.id);
+      if (!g) return;
+      const dir = Number(el.dataset.dir);
+      g.saved = Math.max(0, g.saved + dir * state.settings.quickStep);
+      saveState(); haptic(14); render();
+    } else if (act === 'edit-goal') {
+      openEditGoalModal(el.dataset.id);
+    } else if (act === 'del-goal') {
+      const idx = state.goals.findIndex(x => x.id === el.dataset.id);
+      if (idx === -1) return;
+      const removed = state.goals.splice(idx, 1)[0];
+      saveState(); haptic(18); render();
+      showToast(`Deleted "${removed.title}"`, () => { state.goals.splice(idx, 0, removed); saveState(); render(); });
+    } else if (act === 'del-in') {
+      const idx = state.moneyIn.findIndex(x => x.id === el.dataset.id);
+      if (idx === -1) return;
+      const removed = state.moneyIn.splice(idx, 1)[0];
+      saveState(); render();
+      showToast('Income entry deleted', () => { state.moneyIn.splice(idx, 0, removed); saveState(); render(); });
+    } else if (act === 'del-used') {
+      const idx = state.used.findIndex(x => x.id === el.dataset.id);
+      if (idx === -1) return;
+      const removed = state.used.splice(idx, 1)[0];
+      if (removed.goalId && removed.deductGoal) {
+        const g = state.goals.find(x => x.id === removed.goalId);
+        if (g) g.saved += removed.amount;
+      }
+      saveState(); render();
+      showToast('Expense deleted', () => {
+        state.used.splice(idx, 0, removed);
+        if (removed.goalId && removed.deductGoal) {
+          const g = state.goals.find(x => x.id === removed.goalId);
+          if (g) g.saved = Math.max(0, g.saved - removed.amount);
+        }
+        saveState(); render();
+      });
+    } else if (act === 'fill-alloc') {
+      const inp = document.getElementById('alloc-in-' + el.dataset.id);
+      if (inp) { inp.value = el.dataset.rem; haptic(10); }
+    } else if (act === 'do-alloc') {
+      const g = state.goals.find(x => x.id === el.dataset.id);
+      const inp = document.getElementById('alloc-in-' + el.dataset.id);
+      const amount = Number(inp?.value) || 0;
+      if (!g || amount <= 0) return;
+      g.saved += amount;
+      state.allocations.unshift({ id: uid(), goalId: g.id, amount, date: nowLocalInput() });
+      saveState(); haptic(18); showToast(`Allocated ${fmtMoney(amount, true)} to ${g.title}`); render();
+    } else if (act === 'del-alloc') {
+      const idx = state.allocations.findIndex(x => x.id === el.dataset.id);
+      if (idx === -1) return;
+      const removed = state.allocations.splice(idx, 1)[0];
+      const g = state.goals.find(x => x.id === removed.goalId);
+      if (g) g.saved = Math.max(0, g.saved - removed.amount);
+      saveState(); render();
+      showToast('Allocation undone', () => {
+        state.allocations.splice(idx, 0, removed);
+        if (g) g.saved += removed.amount;
+        saveState(); render();
+      });
+    } else if (act === 'toggle-proj') {
+      const p = state.projects.find(x => x.id === el.dataset.id);
+      if (p) { p.expanded = !p.expanded; saveState(); render(); }
+    } else if (act === 'toggle-task') {
+      const p = state.projects.find(x => x.id === el.dataset.pid);
+      const t = p?.tasks.find(x => x.id === el.dataset.tid);
+      if (t) { t.done = !t.done; saveState(); haptic(t.done ? 20 : 10); render(); }
+    } else if (act === 'del-task') {
+      const p = state.projects.find(x => x.id === el.dataset.pid);
+      if (!p) return;
+      const idx = p.tasks.findIndex(x => x.id === el.dataset.tid);
+      if (idx === -1) return;
+      const removed = p.tasks.splice(idx, 1)[0];
+      saveState(); render();
+      showToast('Task removed', () => { p.tasks.splice(idx, 0, removed); saveState(); render(); });
+    } else if (act === 'del-proj') {
+      const p = state.projects.find(x => x.id === el.dataset.id);
+      if (!p) return;
+      confirmAction('Delete Project', `Delete "${p.name}" and all its tasks?`, 'Delete', () => {
+        state.projects = state.projects.filter(x => x.id !== p.id);
+        saveState(); showToast('Project deleted'); render();
+      });
+    } else if (act === 'set-step') {
+      state.settings.quickStep = Number(el.dataset.val) || 1000;
+      saveState(); haptic(10); render();
+    } else if (act === 'toggle-setting') {
+      const k = el.dataset.key;
+      state.settings[k] = !state.settings[k];
+      saveState(); haptic(10); render();
+    } else if (act === 'toggle-notif') {
+      toggleNotifications();
+    } else if (act === 'new-month') {
+      confirmAction('Start New Month Cycle', 'This resets saved progress to 0 on recurring monthly goals and moves their due dates forward 1 month.', 'Reset Cycle', () => {
+        state.goals.forEach(g => {
+          if (!g.recurring) return;
+          g.saved = 0;
+          if (g.dueDate) {
+            const d = new Date(g.dueDate + 'T00:00:00');
+            if (!Number.isNaN(d.getTime())) {
+              d.setMonth(d.getMonth() + 1);
+              const pad = n => String(n).padStart(2, '0');
+              g.dueDate = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            }
+          }
+        });
+        saveState(); haptic(22); showToast('New monthly cycle started'); render();
+      });
+    } else if (act === 'export-json') {
+      exportJSON();
+    } else if (act === 'share-json') {
+      shareJSON();
+    } else if (act === 'import-json-btn') {
+      document.getElementById('json-file-input')?.click();
+    } else if (act === 'reset-all') {
+      confirmAction('Reset Starter Data', 'Replace all current data with fresh starter examples?', 'Reset', () => {
+        state = createSeedState(); saveState(); showToast('Starter data restored'); render();
+      });
+    }
+  }
+
+  function openEditGoalModal(id) {
+    const g = state.goals.find(x => x.id === id);
+    if (!g) return;
+    openModal('Edit Goal', `
+      <form id="edit-goal-form" class="form-grid">
+        <div class="field span-2">
+          <label for="eg-title">Title</label>
+          <input class="input" id="eg-title" value="${esc(g.title)}" required>
+        </div>
+        <div class="field">
+          <label for="eg-cat">Category</label>
+          <select class="select" id="eg-cat">${CATEGORIES.map(c => `<option value="${c}" ${g.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label for="eg-due">Due date</label>
+          <input class="input" id="eg-due" type="date" value="${esc(g.dueDate || '')}">
+        </div>
+        <div class="field">
+          <label for="eg-saved">Saved so far</label>
+          <input class="input" id="eg-saved" type="number" inputmode="decimal" min="0" step="any" value="${g.saved}" required>
+        </div>
+        <div class="field">
+          <label for="eg-target">Target</label>
+          <input class="input" id="eg-target" type="number" inputmode="decimal" min="1" step="any" value="${g.target}" required>
+        </div>
+        <div class="field span-2">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="eg-rec" ${g.recurring ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent);">
+            Monthly recurring goal
+          </label>
+        </div>
+        <div class="modal-actions field span-2" style="flex-direction:row;margin-top:6px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="eg-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save changes</button>
+        </div>
+      </form>
+    `, () => {
+      document.getElementById('eg-cancel').addEventListener('click', closeModal);
+      document.getElementById('edit-goal-form').addEventListener('submit', e => {
+        e.preventDefault();
+        g.title = document.getElementById('eg-title').value.trim() || g.title;
+        g.category = document.getElementById('eg-cat').value;
+        g.dueDate = document.getElementById('eg-due').value;
+        g.saved = Math.max(0, Number(document.getElementById('eg-saved').value) || 0);
+        g.target = Math.max(1, Number(document.getElementById('eg-target').value) || 1);
+        g.recurring = document.getElementById('eg-rec').checked;
+        saveState(); closeModal(); showToast('Goal updated'); render();
+      });
+    });
+  }
+
+  async function toggleNotifications() {
+    if (!('Notification' in window)) {
+      state.settings.notifications = !state.settings.notifications;
+      saveState(); showToast('In-app reminders updated'); render(); return;
+    }
+    if (!state.settings.notifications) {
+      try {
+        const perm = await Notification.requestPermission();
+        state.settings.notifications = perm === 'granted';
+        showToast(perm === 'granted' ? 'Due-date notifications enabled' : 'Notifications blocked by browser');
+      } catch {
+        showToast('Could not enable notifications');
+      }
+    } else {
+      state.settings.notifications = false;
+      showToast('Notifications muted');
+    }
+    saveState(); render();
+  }
+
+  function exportJSON(silent = false) {
+    const json = JSON.stringify(state, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'goalflow-backup.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!silent) showToast('Backup saved (goalflow-backup.json)');
+  }
+
+  async function shareJSON() {
+    const json = JSON.stringify(state, null, 2);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'GoalFlow Backup', text: json });
+        return;
+      }
+    } catch { /* fall through to clipboard */ }
+    try {
+      await navigator.clipboard.writeText(json);
+      showToast('JSON copied to clipboard');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = json; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('JSON copied to clipboard'); }
+      catch { showToast('Copy failed — use Export JSON'); }
+      ta.remove();
+    }
+  }
+
+  function handleImportFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.goals)) {
+          throw new Error('Invalid format');
+        }
+        state = {
+          ...createSeedState(),
+          ...parsed,
+          settings: { ...createSeedState().settings, ...(parsed.settings || {}) }
+        };
+        hadLocalData = true;
+        saveState(); closeModal(); showToast('Backup restored successfully'); render();
+      } catch {
+        showToast('Invalid JSON backup file');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // Bottom nav bindings
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => { ui.tab = btn.dataset.tab; render(); });
+  });
+
+  // Escape closes modal
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  function requestDurableStorage() {
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch { /* ignore */ }
+  }
+
+  function showLaunchGate() {
+    if (hadLocalData) {
+      openModal('GoalFlow', `
+        <p style="margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5;">
+          Tap below to continue to your goals, finances, and projects.
+        </p>
+        <div class="modal-actions" style="justify-content:stretch;margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-block" id="gate-welcome-btn">Welcome</button>
+        </div>
+      `, () => {
+        document.getElementById('gate-welcome-btn').addEventListener('click', () => {
+          haptic(14);
+          try {
+            const today = todayISO();
+            if (localStorage.getItem('goalflow_last_backup') !== today) {
+              exportJSON(true);
+              localStorage.setItem('goalflow_last_backup', today);
+            }
+          } catch { exportJSON(true); }
+          requestDurableStorage();
+          closeModal();
+          maybeNotifyDueGoals();
+        });
+      });
+    } else {
+      openModal('No Local Data Found', `
+        <p style="margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5;">
+          No saved data was found in this browser's storage. If you have a backup file (<code>goalflow-backup.json</code>), restore it below.
+        </p>
+        <input type="file" id="gate-file-input" accept="application/json,.json" class="hidden">
+        <div style="display:grid;gap:8px;">
+          <button type="button" class="btn btn-primary btn-block" id="gate-restore-btn">Restore from Backup</button>
+          <button type="button" class="btn btn-ghost btn-block" id="gate-fresh-btn">Start Fresh with Sample Data</button>
+        </div>
+      `, () => {
+        const fi = document.getElementById('gate-file-input');
+        fi.addEventListener('change', handleImportFile);
+        document.getElementById('gate-restore-btn').addEventListener('click', () => {
+          haptic(12);
+          fi.click();
+        });
+        document.getElementById('gate-fresh-btn').addEventListener('click', () => {
+          haptic(12);
+          hadLocalData = true;
+          saveState();
+          requestDurableStorage();
+          closeModal();
+          showToast('Ready with starter data');
+          render();
+        });
+      });
+    }
+  }
+
+  updateClock();
+  setInterval(updateClock, 30000);
+  render();
+  showLaunchGate();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
